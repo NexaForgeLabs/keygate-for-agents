@@ -32,7 +32,7 @@ the [keygate-stellar](https://keygate-stellar.vercel.app) capability model.
 export PATH="$HOME/.cargo/bin:$PATH"
 cargo test --offline            # 9 contract tests
 cd client && npm install && npm test   # 8 client tests
-cargo build --release --target wasm32-unknown-unknown --offline
+cargo build --release --target wasm32v1-none --offline
 ```
 
 ## x402 on Stellar
@@ -43,14 +43,31 @@ Docs: https://developers.stellar.org/docs/build/agentic-payments/x402
 
 ## Roadmap (Full Orbit window)
 
-- [x] Dec 14: scaffold, policy contract + tests, client guard + tests
-- [ ] Dec 15: deploy policy contract to testnet; wire x402 signer;
-      demo API endpoint charging 0.01 testnet USDC
+- [x] Dec 14: scaffold, policy contract + tests, client guard + tests;
+      pushed to GitHub; policy contract deployed to testnet with a demo
+      capability granted and an in-policy spend recorded
+- [ ] Dec 15: wire x402 signer; demo API endpoint charging 0.01
+      testnet USDC
 - [ ] Dec 24–28: one-command demo (grant → pay → over-cap refused →
       revoke → refused), README tx hashes, submit by Dec 28
 - [ ] Stretch: guarded CCTP top-up under the same capability
 
 ## Status
 
-Local scaffold only — not yet pushed or deployed. Contract IDs / tx
-hashes will land here after testnet deploy.
+Live on Stellar testnet (deployed Dec 14, 2026). Full record in
+[`testnet.json`](testnet.json).
+
+- Repo: https://github.com/TeethakingBuilds/keygate-for-agents
+- Agent-policy contract:
+  `CC6Y2URWO74LRQPKN7GWFXEBJBR74Q7Z5QVSCP4WMJNKS7VANRAG7D36`
+- Demo capability #0: per-payment cap 0.01 USDC, daily cap 0.10 USDC,
+  one allowlisted recipient, 30-day expiry
+- Tx hashes: upload
+  `19118730720b5f13c47a7fe3bdd3ffd3a24f490798e6ce456e25031f67455fe3`,
+  create `2e0ea8cfe7b40c2a8a7867743be69c17cfa6ebc144fe671ac70f86112cae2b92`,
+  grant `73229c0b8cc9468156c6f91cea85ecfcf3b45bfba15d3a8657af8bda84872461`,
+  record_spend
+  `0bc7d713033929488fb1bba26d2b47aa544a3eb0cc042906983111f6c8b047cd`
+- Verified on-chain: `get_capability(0)` returns the granted policy
+  with 0.001 USDC spent; an over-cap `check` is refused with contract
+  error #6 (`OverPerPaymentCap`)
