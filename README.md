@@ -1,10 +1,14 @@
-# Keygate for Agents
+# Keygate Wallet — an agent wallet with spending rules
 
-**AI agents can now pay for APIs on Stellar (x402). Keygate is the spending
-policy that stops them paying the wrong thing.**
+**Give your AI agent a wallet it cannot overspend.** You grant a budget on
+Stellar — per-payment cap, daily cap, recipient allowlist, expiry — and your
+agent pays x402 APIs in USDC only inside those rules. Over-cap, wrong
+recipient, expired, or after you revoke: **refused, never signed.**
 
-Built for **Stellar Hacks: Full Orbit** (Dec 14–29, 2026). New increment on
-the [keygate-stellar](https://keygate-stellar.vercel.app) capability model.
+Built for **Stellar Hacks: Full Orbit** (Dec 14–29, 2026) on the
+[keygate-stellar](https://keygate-stellar.vercel.app) capability model.
+Wallet UI in [`wallet/`](wallet/) (grant / revoke / pay / refusals /
+receipts), demo x402 API at `/api/price` (0.01 testnet USDC).
 
 ## How it works
 
@@ -21,10 +25,11 @@ the [keygate-stellar](https://keygate-stellar.vercel.app) capability model.
 
 - `contracts/agent-policy/` — Soroban policy contract (grant / revoke /
   check / record_spend) + 9 tests. WASM ~17 KB.
-- `client/` — TypeScript guarded client: policy mirror + `authorizePayment()`,
-  x402 signer wiring (`@x402/fetch` + `@x402/stellar`) is the next step.
-  8 tests.
-- `demo-server/` — x402-protected demo API (stub; facilitator wiring next).
+- `wallet/` — user-facing wallet UI + `/api/price` x402 demo API (Vercel-ready).
+- `client/` — TypeScript guarded client: policy mirror, `authorizePayment()`,
+  and `guardedFetch()` wiring `@x402/fetch` + `@x402/stellar` exact scheme
+  behind the policy check. 8 tests.
+- `demo-server/` — standalone demo x402 API (`node demo-server/server.mjs`).
 
 ## Run tests
 
@@ -46,8 +51,10 @@ Docs: https://developers.stellar.org/docs/build/agentic-payments/x402
 - [x] Dec 14: scaffold, policy contract + tests, client guard + tests;
       pushed to GitHub; policy contract deployed to testnet with a demo
       capability granted and an in-policy spend recorded
-- [ ] Dec 15: wire x402 signer; demo API endpoint charging 0.01
-      testnet USDC
+- [x] Dec 14: wallet UI, demo x402 API (402 challenge verified locally),
+      guardedFetch x402 signer wired behind authorizePayment
+- [ ] Facilitator settlement live (needs OZ Channels API key); wallet UI
+      deployed to Vercel
 - [ ] Dec 24–28: one-command demo (grant → pay → over-cap refused →
       revoke → refused), README tx hashes, submit by Dec 28
 - [ ] Stretch: guarded CCTP top-up under the same capability

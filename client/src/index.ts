@@ -12,6 +12,9 @@
  * Docs: https://developers.stellar.org/docs/build/agentic-payments/x402
  */
 import { checkPayment, PolicyRefusal, type Capability, type Receipt } from "./policy.js";
+import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
+import { createEd25519Signer } from "@x402/stellar";
+import { ExactStellarScheme } from "@x402/stellar/exact/client";
 
 export { checkPayment, PolicyRefusal };
 export type { Capability, Receipt };
@@ -61,22 +64,41 @@ export async function authorizePayment(
   return receipt;
 }
 
+export interface X402GuardedOptions extends GuardedAgentOptions {
+  /** agent secret key (S...), testnet. Never log it. */
+  agentSecret: string;
+  network?: "stellar:testnet" | "stellar:pubnet";
+}
+
+/** Parse recipient+amount from an x402 402 challenge (v2 header or v1 body). */
+export function parsePaymentRequired(res: Response, bodyText = ""): { recipient: string; amount: bigint } {
+  const header = res.headers.get("payment-required") || res.headers.get("x-payment-required");
+  const raw = header ? Buffer.from(header, "base64").toString("utf8") : bodyText;
+  const parsed = JSON.parse(raw);
+  const req = (parsed.accepts ?? parsed.paymentRequirements ?? [parsed])[0];
+  const recipient = req.payTo ?? req.recipient ?? req.destination;
+  const amount = BigInt(req.amount ?? req.maxAmountRequired);
+  if (!recipient) throw new Error("x402 challenge missing payTo");
+  return { recipient, amount };
+}
+
 /**
- * TODO (Dec 15): wire @x402/fetch + @x402/stellar signer here.
- * Shape (from Stellar x402 docs): create an x402 client with the
- * Stellar exact scheme + agent keypair, wrap fetch so 402 responses
- * are paid automatically — but route every payment through
- * authorizePayment() first, parsing recipient+amount from the
- * payment-required header, and abort on PolicyRefusal.
- * Kept as a stub so the guard + contract land first and are testable
- * without a funded testnet account.
+ * Guarded x402 fetch: probe first, run authorizePayment() against the
+ * on-chain capability, and only then let @x402/fetch sign settlement.
+ * PolicyRefusal => nothing is signed, nothing settles.
  */
 export async function guardedFetch(
-  _opts: GuardedAgentOptions,
-  _url: string,
-  _init?: RequestInit,
+  opts: X402GuardedOptions,
+  url: string,
+  init?: RequestInit,
 ): Promise<Response> {
-  throw new Error(
-    "guardedFetch: x402 signer wiring is the Dec 15 step — use authorizePayment() + @x402/fetch meanwhile",
-  );
+  const probe = await fetch(url, init);
+  if (probe.status !== 402) return probe;
+  const intent = parsePaymentRequired(probe, await probe.clone().text().catch(() => ""));
+  await authorizePayment(opts, { ...intent, url });
+  const signer = createEd25519Signer(opts.agentSecret, opts.network ?? "stellar:testnet");
+  const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
+    schemes: [{ network: opts.network ?? "stellar:testnet", client: new ExactStellarScheme(signer) }],
+  });
+  return fetchWithPayment(url, init);
 }

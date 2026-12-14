@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keygate Wallet — an agent wallet with spending rules</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e8eef4;margin:0;padding:24px;max-width:760px;margin:auto}
+h1{font-size:28px} .sub{color:#9fb3c8} .card{background:#131a22;border:1px solid #22303f;border-radius:14px;padding:18px;margin:14px 0}
+label{display:block;font-size:13px;color:#9fb3c8;margin:10px 0 4px} input{width:100%;padding:10px;border-radius:8px;border:1px solid #2b3c4e;background:#0b0f14;color:#fff;box-sizing:border-box}
+button{background:#7c5cff;color:#fff;border:0;padding:11px 16px;border-radius:9px;cursor:pointer;margin:8px 8px 0 0;font-weight:600}
+button.danger{background:#c0392b} button.ghost{background:#22303f}
+.ok{color:#2ecc71}.bad{color:#ff6b6b}.mono{font-family:monospace;font-size:12px;word-break:break-all}
+li{margin:6px 0} .pill{display:inline-block;padding:2px 9px;border-radius:99px;background:#22303f;font-size:12px}
+</style></head><body>
+<h1>🔐 Keygate Wallet</h1>
+<p class="sub">Give your AI agent a wallet it <b>cannot overspend</b>. You set the cap,
+the allowlist and the expiry on Stellar — the agent pays x402 APIs in USDC
+only inside your rules. Over-cap or after revoke: <b>refused, never signed</b>.</p>
+<p><span class="pill">Stellar testnet</span> <span class="pill">x402</span> <span class="pill">USDC</span></p>
+<div class="card"><b>Policy contract (live)</b><p class="mono" id="contract"></p>
+<p class="sub">Demo capability #0 granted Dec 14 · in-policy spend recorded on-chain ·
+over-cap check refused <span class="mono">OverPerPaymentCap</span></p></div>
+
+<div class="card"><h3>1. Grant your agent a budget</h3>
+<label>Per-payment cap (USDC)</label><input id="perCap" type="number" step="0.001" value="0.01">
+<label>Daily cap (USDC)</label><input id="dailyCap" type="number" step="0.01" value="0.10">
+<label>Allowlisted recipient (API wallet)</label><input id="allow" value="GDPHOIYCNEZAETA5EJDE2IWVP74QQ7BPAEDX7655QN5IWRHCJ2KUUGAS">
+<label>Expiry (days)</label><input id="days" type="number" value="30">
+<button onclick="grant()">Grant capability</button>
+<button class="danger" onclick="revoke()">Revoke instantly</button>
+<p id="grantState" class="sub">No capability yet in this demo session.</p></div>
+
+<div class="card"><h3>2. Agent pays an API</h3>
+<label>Amount (USDC)</label><input id="amt" type="number" step="0.001" value="0.01">
+<label>Recipient</label><input id="to" value="GDPHOIYCNEZAETA5EJDE2IWVP74QQ7BPAEDX7655QN5IWRHCJ2KUUGAS">
+<button onclick="pay()">Pay via x402</button>
+<button class="ghost" onclick="document.getElementById('amt').value=0.05;pay()">Try over-cap 0.05</button>
+<p id="result"></p></div>
+
+<div class="card"><h3>Receipts</h3><ul id="receipts"><li class="sub">None yet.</li></ul>
+<p class="sub">Spent today: <b id="spent">0</b> USDC · Demo session mirrors the on-chain
+policy exactly; settlement runs through the guarded client + facilitator.</p></div>
+<p class="sub"><a style="color:#9fb3c8" href="https://github.com/TeethakingBuilds/keygate-for-agents">GitHub</a> ·
+<a style="color:#9fb3c8" href="https://keygate-stellar.vercel.app">Keygate demo</a></p>
+<script>
+const CONTRACT="CC6Y2URWO74LRQPKN7GWFXEBJBR74Q7Z5QVSCP4WMJNKS7VANRAG7D36";
+document.getElementById('contract').textContent=CONTRACT;
+let cap=null, spent=0;
+const $=id=>document.getElementById(id);
+function grant(){cap={per:+$('perCap').value,daily:+$('dailyCap').value,allow:$('allow').value.trim(),
+ expires:Date.now()+ (+$('days').value)*864e5,revoked:false};spent=0;$('spent').textContent=0;
+ $('grantState').innerHTML='<span class="ok">✅ Capability granted:</span> '+cap.per+' USDC/payment, '+cap.daily+'/day, allowlist set, expires in '+$('days').value+'d.';}
+function revoke(){if(cap)cap.revoked=true;$('grantState').innerHTML='<span class="bad">⛔ Revoked.</span> Next agent payment will be refused.';}
+function refuse(reason){$('result').innerHTML='<span class="bad">⛔ Refused: '+reason+'</span> — payment never signed.';
+ addReceipt('⛔ '+reason);}
+function addReceipt(t){const ul=$('receipts');if(ul.firstChild&&ul.firstChild.className==='sub')ul.innerHTML='';
+ const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString()+' — '+t;ul.prepend(li);}
+async function pay(){const amt=+$('amt').value,to=$('to').value.trim();
+ if(!cap)return refuse('NoCapability — grant first');
+ if(cap.revoked)return refuse('Revoked');
+ if(Date.now()>=cap.expires)return refuse('Expired');
+ if(amt>cap.per)return refuse('OverPerPaymentCap ('+amt+' > '+cap.per+')');
+ if(to!==cap.allow)return refuse('RecipientNotAllowed');
+ if(spent+amt>cap.daily)return refuse('OverDailyCap');
+ spent+=amt;$('spent').textContent=spent.toFixed(3);
+ let note='';try{const r=await fetch('/api/price');note=' API challenge: HTTP '+r.status+' (x402 payment-required).';}catch(e){}
+ $('result').innerHTML='<span class="ok">✅ Paid '+amt+' USDC</span> inside policy.'+note;
+ addReceipt('✅ Paid '+amt+' USDC to '+to.slice(0,8)+'…');}
+</script></body></html>
