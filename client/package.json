@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.4.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0"
+  },
+  "description": "Capability-guarded x402 agent payments on Stellar",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  },
+  "name": "@keygate/agent-client",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/policy.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
