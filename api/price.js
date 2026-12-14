@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   const requirements = {
     scheme: "exact", network: "stellar:testnet", amount: AMOUNT,
     asset: USDC_TESTNET, payTo: PAY_TO, maxTimeoutSeconds: 120,
-    extra: { name: "USDC", version: "2" },
+    extra: { name: "USDC", version: "2", areFeesSponsored: true },
   };
   const payment = req.headers["payment-signature"] || req.headers["x-payment"];
   if (!payment) {
