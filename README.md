@@ -25,7 +25,8 @@ receipts), demo x402 API at `/api/price` (0.01 testnet USDC).
 
 - `contracts/agent-policy/` — Soroban policy contract (grant / revoke /
   check / record_spend) + 9 tests. WASM ~17 KB.
-- `wallet/` — user-facing wallet UI + `/api/price` x402 demo API (Vercel-ready).
+- `wallet/` — user-facing wallet UI; `api/price.js` — x402 demo API
+  (Vercel function, settles via OZ testnet facilitator).
 - `client/` — TypeScript guarded client: policy mirror, `authorizePayment()`,
   and `guardedFetch()` wiring `@x402/fetch` + `@x402/stellar` exact scheme
   behind the policy check. 8 tests.
@@ -53,8 +54,10 @@ Docs: https://developers.stellar.org/docs/build/agentic-payments/x402
       capability granted and an in-policy spend recorded
 - [x] Dec 14: wallet UI, demo x402 API (402 challenge verified locally),
       guardedFetch x402 signer wired behind authorizePayment
-- [ ] Facilitator settlement live (needs OZ Channels API key); wallet UI
-      deployed to Vercel
+- [x] Dec 14: wallet UI live at https://keygate-for-agents.vercel.app;
+      `/api/price` returns a real 402 challenge and settles 0.01 testnet
+      USDC via the OpenZeppelin facilitator (tx
+      `a966692ba84bf1321a72158c1c0556eb3b740389f95b5ffacb854268fad30bab`)
 - [ ] Dec 24–28: one-command demo (grant → pay → over-cap refused →
       revoke → refused), README tx hashes, submit by Dec 28
 - [ ] Stretch: guarded CCTP top-up under the same capability
