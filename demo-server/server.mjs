@@ -1,6 +1,6 @@
-// Standalone demo x402 API (same logic as wallet/api/price.js for Vercel).
+// Standalone demo x402 API (same logic as api/price.js for Vercel).
 import http from "node:http";
-import handler from "../wallet/api/price.js";
+import handler from "../api/price.js";
 http.createServer(async (req,res)=>{
   const chunks=[]; for await (const c of req) chunks.push(c);
   const shim={status(c){this.code=c;return this},setHeader(k,v){res.setHeader(k,v)},
