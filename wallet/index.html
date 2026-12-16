@@ -31,14 +31,26 @@ ul{list-style:none;padding:0;margin:0}li{padding:11px 12px;border:1px solid var(
 .flow{display:flex;align-items:center;gap:8px;margin:18px 0;flex-wrap:wrap}.node{padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:#111;font-size:13px}.arrow{color:var(--yel);animation:slide 1.4s infinite}@keyframes slide{50%{transform:translateX(4px)}}
 .shake{animation:shake .45s}.pop{animation:pop .4s}a{color:var(--mut)}footer{margin-top:28px;color:var(--mut);font-size:13px}
 .big{font-size:30px;font-weight:900}.yel{color:var(--yel)}
-</style></head><body><div class="wrap">
+
+canvas#stars{position:fixed;inset:0;z-index:-1;opacity:.9}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.caret{display:inline-block;width:3px;height:.9em;background:var(--yel);vertical-align:-.1em;animation:pulse 1s infinite}
+.ticker{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);margin:16px 0;padding:10px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker div{display:inline-block;white-space:nowrap;animation:tick 28s linear infinite;font-family:ui-monospace,monospace;font-size:12px;color:var(--mut)}
+.ticker b{color:var(--yel)}@keyframes tick{to{transform:translateX(-50%)}}
+.ringwrap{display:flex;align-items:center;gap:14px;margin-top:14px}
+.ring{transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:8}.ring .bgc{stroke:#222}.ring .fgc{stroke:var(--yel);stroke-linecap:round;transition:stroke-dashoffset .7s}
+.copybtn{padding:6px 12px;margin:0;font-size:12px}
+@media(max-width:600px){.wrap{padding:18px 14px 44px}button{width:100%;margin:10px 0 0}.flow{font-size:12px}.node{padding:7px 9px}h1{margin-top:26px}}
+</style></head><body><canvas id="stars"></canvas><div class="wrap">
 <nav><div class="logo"><span class="mark">K</span>KEYGATE</div><span class="pill"><span class="dot"></span>Stellar testnet · x402 · USDC</span></nav>
-<h1>Give your AI agent a wallet<br>it <em>cannot overspend.</em></h1>
+<h1>Give your AI agent a wallet<br>it <em id="typed">cannot overspend.</em><span class="caret"></span></h1>
 <p class="sub">You set the cap, allowlist and expiry in a Soroban policy contract. The agent pays x402 APIs in USDC only inside your rules — over-cap, wrong recipient, expired or revoked: <b style="color:#fff">refused, never signed.</b></p>
 <div class="flow"><span class="node">👤 Owner grants</span><span class="arrow">→</span><span class="node">🔐 Soroban policy</span><span class="arrow">→</span><span class="node">🤖 Agent pays x402</span><span class="arrow">→</span><span class="node">✅ Settled / ⛔ Refused</span></div>
 
+<div class="ticker"><div id="tick"></div></div>
 <div class="card"><div class="row"><span>Policy contract (live)</span><span class="badge on">● LIVE</span></div>
-<p class="mono" id="contract"></p><p class="hint">Demo capability #0 granted Dec 14 · in-policy spend recorded on-chain · over-cap refused <span class="mono">OverPerPaymentCap</span> · real settlement via OpenZeppelin facilitator</p></div>
+<p class="mono" id="contract"></p><button class="ghost copybtn" onclick="copyContract(this)">Copy contract</button><p class="hint">Demo capability #0 granted Dec 14 · in-policy spend recorded on-chain · over-cap refused <span class="mono">OverPerPaymentCap</span> · real settlement via OpenZeppelin facilitator</p></div>
 
 <div class="grid">
 <section class="card" id="grantCard"><h3>1 · Grant your agent a budget</h3><p class="hint">Drag the caps — the policy card updates live.</p>
@@ -58,7 +70,8 @@ ul{list-style:none;padding:0;margin:0}li{padding:11px 12px;border:1px solid var(
 <div class="row"><span>Allowlist</span><b class="mono" id="stAllow">—</b></div>
 <div class="row"><span>Expires</span><b id="stExp">—</b></div>
 <label>Spent today · <span id="spent">0</span> USDC</label><div class="meter"><div class="fill" id="spentBar"></div></div>
-<div class="row"><span>Remaining today</span><b class="yel" id="remain">—</b></div></section>
+<div class="row"><span>Remaining today</span><b class="yel" id="remain">—</b></div>
+<div class="ringwrap"><svg class="ring" width="72" height="72" viewBox="0 0 72 72"><circle class="bgc" cx="36" cy="36" r="30"/><circle class="fgc" id="ringFg" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg><div><div class="big" id="healthPct">—</div><div class="hint">daily budget health</div></div></div></section>
 
 <section class="card" id="payCard"><h3>2 · Agent pays an API</h3><p class="hint">Try a normal payment, then try breaking the rules.</p>
 <label>Amount (USDC)</label><input id="amt" type="number" step="0.001" value="0.01">
@@ -89,7 +102,7 @@ function render(){
  $('stExp').textContent=new Date(cap.expires).toLocaleDateString();
  $('spent').textContent=spent.toFixed(3);
  $('spentBar').style.width=Math.min(100,cap.daily?spent/cap.daily*100:0)+'%';
- $('remain').textContent=Math.max(0,cap.daily-spent).toFixed(3)+' USDC';}
+ $('remain').textContent=Math.max(0,cap.daily-spent).toFixed(3)+' USDC';const hp=cap.daily?Math.max(0,100-spent/cap.daily*100):0;$('healthPct').textContent=Math.round(hp)+'%';$('ringFg').style.strokeDashoffset=188.5*(1-hp/100);}
 function grant(){cap={per:+$('perCap').value,daily:+$('dailyCap').value,allow:$('allow').value.trim(),
  expires:Date.now()+ (+$('days').value)*864e5,revoked:false};spent=0;render();
  $('grantCard').classList.remove('pop');void $('grantCard').offsetWidth;$('grantCard').classList.add('pop');
@@ -113,4 +126,11 @@ async function pay(){const amt=+$('amt').value,to=$('to').value.trim();
  $('result').innerHTML='<span class="ok">✅ Paid '+amt+' USDC</span> inside policy.'+note;
  addReceipt('✅ Paid '+amt+' USDC to '+to.slice(0,8)+'…');}
 syncLabels();
+// starfield
+(()=>{const c=$('stars'),x=c.getContext('2d');let w,h,st=[];function rs(){w=c.width=innerWidth;h=c.height=innerHeight;st=Array.from({length:140},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+.3,s:Math.random()*.25+.05,o:Math.random()*.7+.3}))}rs();addEventListener('resize',rs);(function loop(){x.clearRect(0,0,w,h);for(const a of st){a.y-=a.s;if(a.y<0){a.y=h;a.x=Math.random()*w}x.globalAlpha=a.o*(0.7+0.3*Math.sin(Date.now()/700+a.x));x.fillStyle=Math.random()>.92?'#fdce00':'#fff';x.beginPath();x.arc(a.x,a.y,a.r,0,7);x.fill()}requestAnimationFrame(loop)})()})();
+// typing hero
+(()=>{const words=['cannot overspend.','cannot go rogue.','pays only by your rules.'];let wi=0,ci=words[0].length,del=false;const el=$('typed');setInterval(()=>{const word=words[wi];if(!del){ci++;if(ci>=word.length+14)del=true}else{ci--;if(ci<=0){del=false;wi=(wi+1)%words.length}}el.textContent=words[wi].slice(0,Math.max(0,Math.min(ci,words[wi].length)))},70)})();
+// tx ticker simulation
+(()=>{const items=['<b>tx</b> a96669… settled 0.01 USDC','<b>policy</b> OverPerPaymentCap refused','<b>x402</b> challenge HTTP 402','<b>grant</b> capability #0 active','<b>facilitator</b> OpenZeppelin testnet','<b>allowlist</b> 1 recipient','<b>revoke</b> instant, owner-only'];const html=items.map(i=>' &nbsp;•&nbsp; '+i).join('');$('tick').innerHTML=html+html})();
+function copyContract(btn){navigator.clipboard&&navigator.clipboard.writeText(CONTRACT);btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy contract',1600)}
 </script></body></html>
