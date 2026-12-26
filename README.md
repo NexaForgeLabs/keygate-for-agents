@@ -1,3 +1,5 @@
+> **Moved:** Keygate now lives in the monorepo at https://github.com/NexaForgeLabs/keygate — this repo is archived, full history preserved there.
+
 # Keygate Wallet — an agent wallet with spending rules
 
 **Give your AI agent a wallet it cannot overspend.** You grant a budget on
